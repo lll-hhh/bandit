@@ -173,6 +173,24 @@ class FunctionalTests(testtools.TestCase):
         }
         self.check_example("hardcoded-passwords.py", expect)
 
+    def test_hardcoded_passwords_parameter_kinds(self):
+        """Test for hard-coded passwords on all parameter kinds."""
+        expect = {
+            "SEVERITY": {"UNDEFINED": 0, "LOW": 3, "MEDIUM": 0, "HIGH": 0},
+            "CONFIDENCE": {"UNDEFINED": 0, "LOW": 0, "MEDIUM": 3, "HIGH": 0},
+        }
+        self.check_example("hardcoded-passwords-parameter-kinds.py", expect)
+        issues = self.b_mgr.get_issue_list()
+        self.assertEqual(
+            {
+                "Possible hardcoded password: 'kwonly_secret'",
+                "Possible hardcoded password: 'posonly_secret'",
+                "Possible hardcoded password: 'mixed_secret'",
+            },
+            {issue.text for issue in issues},
+        )
+        self.assertEqual({"B107"}, {issue.test_id for issue in issues})
+
     def test_hardcoded_tmp(self):
         """Test for hard-coded /tmp, /var/tmp, /dev/shm."""
         expect = {

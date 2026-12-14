@@ -205,6 +205,14 @@ def hardcoded_password_funcarg(context):
             return _report(kw.value.value, lineno=kw.value.lineno)
 
 
+def _iter_default_args(args):
+    positional_args = args.posonlyargs + args.args
+    defaults = [None] * (len(positional_args) - len(args.defaults))
+    defaults.extend(args.defaults)
+    yield from zip(positional_args, defaults)
+    yield from zip(args.kwonlyargs, args.kw_defaults)
+
+
 @test.checks("FunctionDef")
 @test.test_id("B107")
 def hardcoded_password_default(context):
@@ -260,14 +268,8 @@ def hardcoded_password_default(context):
     """
     # looks for "def function(candidate='some_string')"
 
-    # this pads the list of default values with "None" if nothing is given
-    defs = [None] * (
-        len(context.node.args.args) - len(context.node.args.defaults)
-    )
-    defs.extend(context.node.args.defaults)
-
     # go through all (param, value)s and look for candidates
-    for key, val in zip(context.node.args.args, defs):
+    for key, val in _iter_default_args(context.node.args):
         if isinstance(key, (ast.Name, ast.arg)):
             # Skip if the default value is None
             if val is None or (
